@@ -1,6 +1,7 @@
 export interface TagVO {
   id: number
   tagName: string
+  articleCount?: number
 }
 
 export interface ArticleListVO {
@@ -72,6 +73,42 @@ export async function fetchArticleDetail(
     })
     if (!res.ok) return null
     const json: Result<ArticleDetailVO> = await res.json()
+    return json.data ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 按标签筛选已发布文章
+ */
+export async function fetchArticleListByTag(
+  tagId: number,
+  page: number = 1,
+  size: number = 10,
+): Promise<PageResult<ArticleListVO> | null> {
+  try {
+    const res = await fetch(`${API_URL}/article/list-by-tag?tagId=${tagId}&page=${page}&size=${size}`, {
+      next: { revalidate: 60 },
+    })
+    if (!res.ok) return null
+    const json: Result<PageResult<ArticleListVO>> = await res.json()
+    return json.data ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 获取所有标签（含文章数量）
+ */
+export async function fetchTags(): Promise<TagVO[] | null> {
+  try {
+    const res = await fetch(`${API_URL}/article/tags`, {
+      next: { revalidate: 300 },
+    })
+    if (!res.ok) return null
+    const json: Result<TagVO[]> = await res.json()
     return json.data ?? null
   } catch {
     return null

@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import type { ArticleListVO } from "@/services/article/api"
 
@@ -47,7 +49,12 @@ export default function ArticleCard({ article }: ArticleCardProps) {
             {article.tags?.map((tag) => (
               <span
                 key={tag.id}
-                className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600"
+                className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600 hover:bg-blue-100 cursor-pointer"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  window.location.href = `/tag/${tag.id}`
+                }}
               >
                 {tag.tagName}
               </span>
