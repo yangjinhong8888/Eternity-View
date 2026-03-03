@@ -2,10 +2,14 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
+import Link from "next/link"
 import AuthInput from "@/components/auth/AuthInput"
+import { registerApi } from "@/services/auth/api"
 
 const formSchema = z
   .object({
@@ -25,9 +29,13 @@ const formSchema = z
   })
 
 export default function Register() {
+  const router = useRouter()
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    mode: "onBlur", // 实时验证
+    mode: "onBlur",
     defaultValues: {
       username: "",
       password: "",
@@ -36,10 +44,18 @@ export default function Register() {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    // TODO: 调用注册 action
-    // import { registerAction } from "@/services/auth/actions"
-    // await registerAction(values.username, values.password, values.passwordConfirm)
-    console.log(values)
+    setError("")
+    setLoading(true)
+    try {
+      const result = await registerApi(values.username, values.password)
+      if (result.ok) {
+        router.push("/login")
+      } else {
+        setError(result.message || "注册失败")
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -50,12 +66,13 @@ export default function Register() {
         }
       >
         <h1 className={"text-3xl"}>账号注册</h1>
+        <Link href="/login">已有账号？立即登录&gt;</Link>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8">
             <AuthInput
               control={form.control}
               name="username"
-              placeholder="用户名/邮箱"
+              placeholder="用户名"
             />
             <AuthInput
               control={form.control}
@@ -78,13 +95,20 @@ export default function Register() {
               placeholder="确认密码"
               type="password"
             />
+            {error && (
+              <p className="mt-3 text-sm text-red-500">{error}</p>
+            )}
             <div
               className={
                 "absolute bottom-10 left-1/2 -translate-x-1/2 transform"
               }
             >
-              <Button className={"h-8 w-60"} type="submit">
-                注册
+              <Button
+                className={"h-8 w-60"}
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? "注册中..." : "注册"}
               </Button>
             </div>
           </form>

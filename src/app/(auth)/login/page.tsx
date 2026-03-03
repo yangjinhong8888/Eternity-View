@@ -2,11 +2,14 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import Link from "next/link"
 import AuthInput from "@/components/auth/AuthInput"
+import { loginApi } from "@/services/auth/api"
 
 const formSchema = z.object({
   username: z.string().min(2, {
@@ -18,19 +21,32 @@ const formSchema = z.object({
 })
 
 export default function Login() {
+  const router = useRouter()
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    mode: "onChange", // 实时验证，提供即时反馈
+    mode: "onChange",
     defaultValues: {
       username: "",
       password: "",
     },
   })
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    // TODO: 调用登录 action
-    // import { loginAction } from "@/services/auth/actions"
-    // await loginAction(values.username, values.password)
-    console.log(values)
+    setError("")
+    setLoading(true)
+    try {
+      const result = await loginApi(values.username, values.password)
+      if (result.ok) {
+        router.push("/")
+      } else {
+        setError(result.message || "登录失败")
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -55,13 +71,20 @@ export default function Login() {
               placeholder="密码"
               type="password"
             />
+            {error && (
+              <p className="mt-3 text-sm text-red-500">{error}</p>
+            )}
             <div
               className={
                 "absolute bottom-10 left-1/2 -translate-x-1/2 transform"
               }
             >
-              <Button className={"h-8 w-60"} type="submit">
-                登录
+              <Button
+                className={"h-8 w-60"}
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? "登录中..." : "登录"}
               </Button>
             </div>
           </form>
